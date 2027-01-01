@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en-GB">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="description" content="Capture a VEX Tournament Manager screen, crop its table, and extract text with OCR." />
+        <title>Skills Match Screenshot OCR</title>
+        <link rel="stylesheet" href="style.css" />
+        <script type="module" src="src/script.ts"></script>
+    </head>
+    <body>
+        <main class="app-shell">
+            <header class="page-header">
+                <div class="brand-mark" aria-hidden="true">TM</div>
+                <div>
+                    <p class="eyebrow">VEX Tournament Manager</p>
+                    <h1>Skills Match Screenshot OCR</h1>
+                    <p class="subtitle">Select the score table and one colour pixel from each tab, then capture and recognise it automatically.</p>
+                </div>
+            </header>
+
+            <section class="panel capture-panel" aria-labelledby="capture-heading">
+                <div class="section-heading">
+                    <div>
+                        <p class="eyebrow">Step 1</p>
+                        <h2 id="capture-heading">Capture a screenshot</h2>
+                    </div>
+                    <span class="privacy-note">Images stay in this browser</span>
+                </div>
+                <div class="capture-controls">
+                    <button id="toggleBtn" class="button button-primary" type="button">Start screen sharing</button>
+                    <button id="captureBtn" class="button button-secondary" type="button" disabled>Refresh screenshot</button>
+                    <span id="captureHint" class="control-hint">A setup screenshot is captured automatically after you share the Tournament Manager window.</span>
+                </div>
+                <p id="status" class="status" role="status" aria-live="polite">Start screen sharing to take a screenshot.</p>
+            </section>
+
+            <div class="workspace">
+                <section class="panel preview-panel" aria-labelledby="preview-heading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">Step 2</p>
+                            <h2 id="preview-heading">Screenshot preview</h2>
+                        </div>
+                        <span id="imageDimensions" class="image-dimensions"></span>
+                    </div>
+                    <p class="section-description">Select the table crop, then click one plain background pixel in each tab. The active tab should be white while the inactive tab is light grey.</p>
+                    <div class="selection-controls" aria-label="Screenshot selection mode">
+                        <button id="tableCropModeBtn" class="button button-toggle" type="button" aria-pressed="true">Select table crop</button>
+                        <button id="autonomousPixelModeBtn" class="button button-toggle" type="button" aria-pressed="false">Pick pixel in Autonomous tab</button>
+                        <button id="drivingPixelModeBtn" class="button button-toggle" type="button" aria-pressed="false">Pick pixel in Driving tab</button>
+                    </div>
+                    <div id="previewArea" class="preview-area" data-empty="true">
+                        <canvas id="screenshotCanvas" width="1" height="1" aria-label="Captured screenshot"></canvas>
+                        <canvas id="cropOverlay" width="1" height="1" aria-label="Select the table crop or tab colour pixel" aria-describedby="cropInstructions"></canvas>
+                        <div id="pixelMagnifier" class="pixel-magnifier" hidden aria-hidden="true">
+                            <canvas id="pixelMagnifierCanvas" width="170" height="170"></canvas>
+                            <span id="pixelMagnifierReadout"></span>
+                        </div>
+                        <div id="emptyState" class="empty-state">
+                            <span class="empty-state-icon" aria-hidden="true">▧</span>
+                            <strong>No screenshot yet</strong>
+                            <span>Share a window, then take a screenshot to preview it here.</span>
+                        </div>
+                    </div>
+                    <p id="cropInstructions" class="crop-help">Drag across the score table in the screenshot to select it.</p>
+                    <p id="tabDetectionStatus" class="tab-detection-status" aria-live="polite">Tab detection is not configured yet.</p>
+                    <div class="preview-actions">
+                        <span id="cropDimensions" class="crop-dimensions">Table crop and both tab pixels not selected</span>
+                        <button id="resetCropBtn" class="button button-quiet" type="button" disabled>Clear selected target</button>
+                    </div>
+                </section>
+
+                <aside class="panel results-panel" aria-labelledby="results-heading">
+                    <div class="section-heading">
+                        <div>
+                            <p class="eyebrow">Step 3</p>
+                            <h2 id="results-heading">Live OCR results</h2>
+                        </div>
+                    </div>
+                    <p class="section-description">Rows accumulate across captures. Repeated IDs update the existing row, so later captures can improve its timestamp and tab classification.</p>
+                    <button id="autoOcrBtn" class="button button-primary button-wide" type="button" disabled>Start adaptive auto OCR</button>
+                    <p id="lastCaptureTime" class="last-capture-time" aria-live="polite">Waiting for the first OCR capture.</p>
+                    <p id="parseSummary" class="parse-summary" aria-live="polite"></p>
+                    <div class="activity-grid" aria-label="Latest match and tab activity">
+                        <section class="activity-card" aria-labelledby="autonomous-activity-heading">
+                            <h3 id="autonomous-activity-heading">Autonomous</h3>
+                            <p>Last recorded match: <span id="autoLastMatchTime">None yet</span></p>
+                            <p>Last active in capture (local): <span id="autoLastActiveTime">Not detected yet</span></p>
+                        </section>
+                        <section class="activity-card" aria-labelledby="driving-activity-heading">
+                            <h3 id="driving-activity-heading">Driving</h3>
+                            <p>Last recorded match: <span id="drivingLastMatchTime">None yet</span></p>
+                            <p>Last active in capture (local): <span id="drivingLastActiveTime">Not detected yet</span></p>
+                        </section>
+                    </div>
+                    <div class="results-tables-grid">
+                        <section class="results-table-card" aria-labelledby="match-records-heading">
+                            <h3 id="match-records-heading">Match records</h3>
+                            <div class="results-table-wrap">
+                                <table class="results-table">
+                                    <caption id="matchRecordsTableCaption" class="visually-hidden">
+                                        Unique skills match rows accumulated from automatic captures
+                                    </caption>
+                                    <thead id="matchRecordsTableHead">
+                                        <tr>
+                                            <th scope="col">ID</th>
+                                            <th scope="col">Time</th>
+                                            <th scope="col">Team Code</th>
+                                            <th scope="col">Score</th>
+                                            <th scope="col">Division</th>
+                                            <th scope="col">Match Type</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="matchRecordsTableBody">
+                                        <tr>
+                                            <td class="table-empty" colspan="6">OCR results will appear here.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p id="matchRecordsFootnote" class="results-footnote">Include the table headers in your crop for clearer results.</p>
+                        </section>
+                        <section class="results-table-card" aria-labelledby="team-summary-heading">
+                            <h3 id="team-summary-heading">Team match counts</h3>
+                            <div class="results-table-wrap">
+                                <table class="results-table">
+                                    <caption id="teamSummaryTableCaption" class="visually-hidden">
+                                        Autonomous and driving match counts by team
+                                    </caption>
+                                    <thead id="teamSummaryTableHead">
+                                        <tr>
+                                            <th scope="col">Team Code</th>
+                                            <th scope="col">Autonomous</th>
+                                            <th scope="col">Driving</th>
+                                            <th scope="col">Total</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="teamSummaryTableBody">
+                                        <tr>
+                                            <td class="table-empty" colspan="4">No team matches have been recognised yet.</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <p id="teamSummaryFootnote" class="results-footnote">
+                                Each team can play up to 3 matches per list (6 total). Counts use classified matches only; unclassified matches are excluded.
+                            </p>
+                        </section>
+                    </div>
+                </aside>
+            </div>
+        </main>
+    </body>
+</html>
