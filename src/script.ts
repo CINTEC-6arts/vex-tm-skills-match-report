@@ -27,6 +27,7 @@ import { identifyActiveSkillsList } from "#src/tab-detection";
 interface WindowDisplayMediaOptions extends DisplayMediaStreamOptions {
     video: MediaTrackConstraints & {
         displaySurface?: "window" | "browser" | "monitor";
+        cursor?: "always" | "motion" | "never";
     };
 }
 
@@ -792,7 +793,7 @@ async function startCapture(): Promise<void> {
     isStartingCapture = true;
     toggleButton.disabled = true;
     const mediaOptions: WindowDisplayMediaOptions = {
-        video: { displaySurface: "window" },
+        video: { displaySurface: "window", cursor: "never" },
         audio: false,
     };
     let stream: MediaStream | null = null;
