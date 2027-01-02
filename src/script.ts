@@ -128,6 +128,7 @@ const autonomousPixelModeButton =
     getRequiredElement<HTMLButtonElement>("autonomousPixelModeBtn");
 const drivingPixelModeButton = getRequiredElement<HTMLButtonElement>("drivingPixelModeBtn");
 const autoOcrButton = getRequiredElement<HTMLButtonElement>("autoOcrBtn");
+const clearDataButton = getRequiredElement<HTMLButtonElement>("clearDataBtn");
 const screenshotCanvas = getRequiredElement<HTMLCanvasElement>("screenshotCanvas");
 const cropOverlay = getRequiredElement<HTMLCanvasElement>("cropOverlay");
 const pixelMagnifier = getRequiredElement<HTMLDivElement>("pixelMagnifier");
@@ -433,8 +434,8 @@ function renderMatchRecordsTable(
                 record.division === Division.ES
                     ? "ES"
                     : record.division === Division.MS
-                      ? "MS"
-                      : "—",
+                        ? "MS"
+                        : "—",
         },
         {
             label: "Match Type",
@@ -1189,6 +1190,7 @@ resetCropButton.addEventListener("click", () => {
 });
 
 autoOcrButton.addEventListener("click", () => {
+    clearDataButton.disabled = false;
     if (isAutoCaptureRunning) {
         stopAutoCapture();
         setStatus("Automatic OCR stopped.");
@@ -1196,6 +1198,21 @@ autoOcrButton.addEventListener("click", () => {
         void startAutoCapture();
     }
 });
+
+clearDataButton.addEventListener("click", () => {
+    if (clearDataButton.disabled) return;
+    if (!confirm("Are you sure you want to clear all accumulated OCR results? This cannot be undone.")) {
+        return;
+    }
+    skillsMatchAccumulator.clear();
+    latestUnparsedLines = [];
+    renderResultTables([], latestUnparsedLines);
+    renderMatchActivity([]);
+    lastCaptureTime.textContent = "Waiting for the first OCR capture.";
+    parseSummary.textContent = "";
+    setStatus("All accumulated OCR results have been cleared.");
+});
+
 
 window.addEventListener("beforeunload", () => {
     stopCapture();

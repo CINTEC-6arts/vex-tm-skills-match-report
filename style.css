@@ -217,6 +217,15 @@ h2 {
     background: #293956;
 }
 
+.button-danger {
+    background: #e74c3c;
+    color: #fff;
+}
+
+.button-danger:not(:disabled):hover {
+    background: #f05c4c;
+}
+
 .button-quiet {
     min-height: 32px;
     padding: 0 10px;
@@ -390,8 +399,14 @@ h2 {
     margin-bottom: 0;
 }
 
+.button-wrapper {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
 .button-wide {
-    width: 100%;
+    flex: 1;
 }
 
 .last-capture-time {

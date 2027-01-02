@@ -79,7 +79,10 @@
                         </div>
                     </div>
                     <p class="section-description">Rows accumulate across captures. Repeated IDs update the existing row, so later captures can improve its timestamp and tab classification.</p>
-                    <button id="autoOcrBtn" class="button button-primary button-wide" type="button" disabled>Start adaptive auto OCR</button>
+                    <div class="button-wrapper">
+                        <button id="autoOcrBtn" class="button button-primary button-wide" type="button" disabled>Start adaptive auto OCR</button>
+                        <button id="clearDataBtn" class="button button-danger" type="button" disabled>Clear all data</button>
+                    </div>
                     <p id="lastCaptureTime" class="last-capture-time" aria-live="polite">Waiting for the first OCR capture.</p>
                     <p id="parseSummary" class="parse-summary" aria-live="polite"></p>
                     <div class="activity-grid" aria-label="Latest match and tab activity">
